@@ -1,0 +1,138 @@
+templates/index.html<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Biblioteca Comunitária Digital</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header>
+        <h1>Biblioteca Comunitária Digital</h1>
+        <nav>
+            <a href="#cadastro">Cadastrar Livro</a>
+            <a href="#acervo">Acervo</a>
+            <a href="#emprestimos">Empréstimos</a>
+        </nav>
+    </header>
+
+    <main>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for categoria, mensagem in messages %}
+              <div class="alerta {{ categoria }}">{{ mensagem }}</div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <section id="cadastro" class="card">
+            <h2>1. Cadastrar Novo Livro</h2>
+            <form action="{{ url_for('cadastrar_livro') }}" method="POST" class="form-grid">
+                <input type="text" name="titulo" placeholder="Título do livro" required>
+                <input type="text" name="autor" placeholder="Autor" required>
+                <input type="text" name="categoria" placeholder="Categoria (ex: Literatura, Didático)" required>
+                <button type="submit">Cadastrar</button>
+            </form>
+        </section>
+
+        <section id="acervo" class="card">
+            <div class="topo-secao">
+                <h2>2. Acervo de Livros</h2>
+                <form action="{{ url_for('index') }}" method="GET" class="form-busca">
+                    <input type="text" name="busca" value="{{ busca }}" placeholder="Buscar por título ou autor...">
+                    <button type="submit">Buscar</button>
+                    {% if busca %}
+                      <a href="{{ url_for('index') }}" class="btn-limpar">Limpar</a>
+                    {% endif %}
+                </form>
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Título</th>
+                        <th>Autor</th>
+                        <th>Categoria</th>
+                        <th>Status</th>
+                        <th>Ação (Empréstimo)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for livro in livros %}
+                    <tr>
+                        <td>{{ livro.id }}</td>
+                        <td>{{ livro.titulo }}</td>
+                        <td>{{ livro.autor }}</td>
+                        <td>{{ livro.categoria }}</td>
+                        <td>
+                            {% if livro.disponivel == 1 %}
+                                <span class="badge disponivel">Disponível</span>
+                            {% else %}
+                                <span class="badge emprestado">Emprestado</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if livro.disponivel == 1 %}
+                                <form action="{{ url_for('emprestar', livro_id=livro.id) }}" method="POST" class="form-inline">
+                                    <input type="text" name="leitor" placeholder="Nome do leitor" required>
+                                    <button type="submit">Emprestar</button>
+                                </form>
+                            {% else %}
+                                <span class="texto-suave">Indisponível</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="6">Nenhum livro encontrado.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+
+        <section id="emprestimos" class="card">
+            <h2>3. Registro de Empréstimos e Devoluções</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Livro</th>
+                        <th>Leitor</th>
+                        <th>Data Empréstimo</th>
+                        <th>Data Devolução</th>
+                        <th>Status</th>
+                        <th>Ação</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for emp in emprestimos %}
+                    <tr>
+                        <td>{{ emp.id }}</td>
+                        <td>{{ emp.titulo }}</td>
+                        <td>{{ emp.leitor }}</td>
+                        <td>{{ emp.data_emprestimo }}</td>
+                        <td>{{ emp.data_devolucao or '-' }}</td>
+                        <td>
+                            <span class="badge {{ 'emprestado' if emp.status == 'Em andamento' else 'disponivel' }}">
+                                {{ emp.status }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if emp.status == 'Em andamento' %}
+                                <form action="{{ url_for('devolver', emprestimo_id=emp.id) }}" method="POST">
+                                    <button type="submit" class="btn-devolver">Registrar Devolução</button>
+                                </form>
+                            {% else %}
+                                <span class="texto-suave">Concluído</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="7">Nenhum empréstimo registrado ainda.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+    </main>
+</body>
+</html>
